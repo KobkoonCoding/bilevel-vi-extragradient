@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper and the archived code."
+title: "bilevel-vi-extragradient: code and data for 'An Inertial Barzilai-Borwein Subgradient Extragradient Method for Bilevel Variational Inequalities in Hilbert Spaces'"
+version: 1.0.0
+repository-code: "https://github.com/KobkoonCoding/bilevel-vi-extragradient"
+date-released: 2026-12-10
+type: software
+license: MIT
+authors:
+  - family-names: Janngam
+    given-names: Kobkoon
+    affiliation: "Department of Mathematics, Faculty of Science, and Office of Research Administration, Chiang Mai University"
+    orcid: "https://orcid.org/0009-0003-9196-5018"
+keywords:
+  - bilevel variational inequality
+  - subgradient extragradient method
+  - pseudomonotone operator
+  - speech restoration
+  - Python

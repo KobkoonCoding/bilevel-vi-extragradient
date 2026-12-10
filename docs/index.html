@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speech restoration by a bilevel variational inequality: listening examples</title>
+<style>
+  :root { --fg:#1d1d1f; --muted:#5f6368; --bg:#ffffff; --card:#f5f6f8; --line:#dde1e6; --link:#1a56b0; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg:#e8eaed; --muted:#a0a4a8; --bg:#16181b; --card:#22252a; --line:#33373d; --link:#8ab4f8; }
+  }
+  body { margin:0; background:var(--bg); color:var(--fg);
+         font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:32px 16px 48px; }
+  h1 { font-size:1.35rem; margin:0 0 4px; }
+  p.lead { color:var(--muted); margin:0 0 28px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px;
+            padding:18px 18px 8px; margin-bottom:20px; scroll-margin-top:16px; }
+  section:target { border-color:var(--link); box-shadow:0 0 0 1px var(--link); }
+  h2 { font-size:1.1rem; margin:0 0 12px; }
+  .row { margin-bottom:14px; }
+  .row span { display:block; font-weight:600; margin-bottom:4px; }
+  .row small { font-weight:400; color:var(--muted); }
+  audio { width:100%; }
+  a { color:var(--link); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Listening examples</h1>
+  <p class="lead">Speech restoration with Algorithm&nbsp;1 of the paper &ldquo;An Inertial Barzilai&ndash;Borwein Subgradient Extragradient Method for Bilevel Variational Inequalities in Hilbert Spaces&rdquo; (Section&nbsp;6.3). Each recording is 2&nbsp;s long and sampled at 8&nbsp;kHz. The signal-to-noise ratio (SNR) is measured against the original.</p>
+
+  <section id="declipping-male">
+    <h2>Declipping, male speaker 1089</h2>
+    <div class="row"><span>Original</span><audio controls preload="none" src="audio/declipping_male_original.wav"></audio></div>
+    <div class="row"><span>Observed: 10% of the samples are clipped <small>(SNR 5.89 dB)</small></span><audio controls preload="none" src="audio/declipping_male_observed.wav"></audio></div>
+    <div class="row"><span>Restored by Algorithm 1 <small>(SNR 7.45 dB)</small></span><audio controls preload="none" src="audio/declipping_male_restored.wav"></audio></div>
+  </section>
+
+  <section id="declipping-female">
+    <h2>Declipping, female speaker 121</h2>
+    <div class="row"><span>Original</span><audio controls preload="none" src="audio/declipping_female_original.wav"></audio></div>
+    <div class="row"><span>Observed: 10% of the samples are clipped <small>(SNR 7.46 dB)</small></span><audio controls preload="none" src="audio/declipping_female_observed.wav"></audio></div>
+    <div class="row"><span>Restored by Algorithm 1 <small>(SNR 9.63 dB)</small></span><audio controls preload="none" src="audio/declipping_female_restored.wav"></audio></div>
+  </section>
+
+  <section id="packet-loss-male">
+    <h2>Packet loss, male speaker 1188</h2>
+    <div class="row"><span>Original</span><audio controls preload="none" src="audio/packet_loss_male_original.wav"></audio></div>
+    <div class="row"><span>Observed: 20% of the samples are lost <small>(SNR 7.04 dB)</small></span><audio controls preload="none" src="audio/packet_loss_male_observed.wav"></audio></div>
+    <div class="row"><span>Restored by Algorithm 1 <small>(SNR 10.04 dB)</small></span><audio controls preload="none" src="audio/packet_loss_male_restored.wav"></audio></div>
+  </section>
+
+  <section id="packet-loss-female">
+    <h2>Packet loss, female speaker 1221</h2>
+    <div class="row"><span>Original</span><audio controls preload="none" src="audio/packet_loss_female_original.wav"></audio></div>
+    <div class="row"><span>Observed: 20% of the samples are lost <small>(SNR 6.68 dB)</small></span><audio controls preload="none" src="audio/packet_loss_female_observed.wav"></audio></div>
+    <div class="row"><span>Restored by Algorithm 1 <small>(SNR 10.86 dB)</small></span><audio controls preload="none" src="audio/packet_loss_female_restored.wav"></audio></div>
+  </section>
+
+  <section id="license">
+    <h2>Source and license</h2>
+    <p><b>Source.</b> The original recordings are parts of the utterances 1089-134686-0000 (LibriVox reader &ldquo;Peter Bobbe&rdquo;), 121-121726-0000 (&ldquo;Nikolle Doolin&rdquo;), 1188-133604-0000 (&ldquo;Duncan Murrell&rdquo;) and 1221-135766-0000 (&ldquo;Dianne&rdquo;) from the test-clean subset of the <a href="https://www.openslr.org/12">LibriSpeech ASR corpus</a> (OpenSLR resource 12) by Vassil Panayotov, Guoguo Chen, Daniel Povey and Sanjeev Khudanpur. LibriSpeech is derived from public-domain audiobooks of the <a href="https://librivox.org/">LibriVox</a> project.</p>
+    <p><b>Reference.</b> V. Panayotov, G. Chen, D. Povey, S. Khudanpur, &ldquo;Librispeech: an ASR corpus based on public domain audio books,&rdquo; Proc. IEEE ICASSP 2015, pp. 5206&ndash;5210, <a href="https://doi.org/10.1109/ICASSP.2015.7178964">doi:10.1109/ICASSP.2015.7178964</a>.</p>
+    <p><b>License.</b> LibriSpeech is licensed under the <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International License (CC BY 4.0)</a>. All audio on this page is shared under the same license.</p>
+    <p><b>Changes.</b> The recordings were cut to 2&nbsp;s, resampled from 16&nbsp;kHz to 8&nbsp;kHz and scaled to the peak value 0.95 (&ldquo;Original&rdquo;); filtered by a short channel and then clipped or partly removed (&ldquo;Observed&rdquo;); and processed with Algorithm&nbsp;1 (&ldquo;Restored&rdquo;). The creators of LibriSpeech and the LibriVox readers do not endorse this work.</p>
+    <p><b>Code.</b> <a href="https://github.com/KobkoonCoding/bilevel-vi-extragradient">github.com/KobkoonCoding/bilevel-vi-extragradient</a></p>
+  </section>
+</main>
+</body>
+</html>
