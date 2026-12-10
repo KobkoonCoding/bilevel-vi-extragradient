@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT))
 from bilevel_vi.core import run  # noqa: E402
 from bilevel_vi.examples import EXAMPLES  # noqa: E402
 from bilevel_vi.methods import METHODS, Algorithm1, algorithm1  # noqa: E402
-from bilevel_vi.speech import channel, load_recordings, make_problem, shown_recordings  # noqa: E402
+from bilevel_vi.speech import channel, load_recordings, make_problem, paper_recordings  # noqa: E402
 
 
 @pytest.mark.parametrize("example", EXAMPLES)
@@ -52,7 +52,7 @@ def test_invalid_parameters_are_rejected():
 
 @pytest.mark.parametrize("test", ["declipping", "packet loss"])
 def test_clean_speech_is_feasible(test):
-    speech = make_problem(load_recordings("test")[0], test)
+    speech = make_problem(load_recordings(test)[0], test)
     z = channel(speech.clean.size) @ speech.clean
     assert np.all(z >= speech.lower - 1e-9) and np.all(z <= speech.upper + 1e-9)
     assert np.linalg.norm(speech.problem.M(speech.problem.solution)) < 1e-8
@@ -60,7 +60,7 @@ def test_clean_speech_is_feasible(test):
 
 def test_stored_results_of_one_recording():
     stored = pd.read_csv(ROOT / "results" / "speech.csv", dtype={"speaker": str})
-    test, recording = shown_recordings()[0]
+    test, recording = paper_recordings()[0]
     problem = make_problem(recording, test).problem
     level = 1e-2 * np.linalg.norm(problem.solution)
     for name, (method, parameters) in METHODS.items():

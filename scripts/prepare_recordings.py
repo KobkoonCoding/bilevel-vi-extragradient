@@ -1,8 +1,8 @@
-"""Cut the recordings used in the paper from LibriSpeech and write data/recordings.npz.
+"""Read the recordings used in the paper from LibriSpeech and write data/recordings.npz.
 
 The file is already in the repository, so this script is needed only to rebuild it. It reads the recordings listed in
-data/recordings.csv from the test-clean subset (https://www.openslr.org/12): the part from 0.5 s to 2.5 s of each
-utterance, resampled from 16 kHz to 8 kHz and scaled to the peak value 0.95.
+data/recordings.csv from the test-clean subset (https://www.openslr.org/12), resamples them from 16 kHz to 8 kHz and
+scales them to the peak value 0.95.
 
 Usage: python scripts/prepare_recordings.py PATH_TO/LibriSpeech/test-clean     (needs the package soundfile)
 """
@@ -19,7 +19,7 @@ RATE = 16000
 
 
 def read(path: Path) -> np.ndarray:
-    samples, rate = soundfile.read(path, start=RATE // 2, stop=RATE // 2 + 2 * RATE, dtype="float64")
+    samples, rate = soundfile.read(path, dtype="float64")
     if rate != RATE:
         raise ValueError(f"{path}: sampling rate {rate}")
     samples = resample_poly(samples, 1, 2)

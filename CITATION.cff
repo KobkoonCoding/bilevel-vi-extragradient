@@ -1,10 +1,10 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite the paper and the archived code."
 title: "bilevel-vi-extragradient: code and data for 'An Inertial Barzilai-Borwein Subgradient Extragradient Method for Bilevel Variational Inequalities in Hilbert Spaces'"
-version: 1.0.0
+version: 1.1.0
 doi: 10.5281/zenodo.25056489
 repository-code: "https://github.com/KobkoonCoding/bilevel-vi-extragradient"
-date-released: 2026-12-10
+date-released: 2026-12-11
 type: software
 license: MIT
 authors:

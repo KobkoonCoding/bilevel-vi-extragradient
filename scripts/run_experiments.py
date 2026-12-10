@@ -5,8 +5,7 @@ Usage: python scripts/run_experiments.py PART [--workers N]
 PART        content                                                          paper
 selection   28 parameter combinations of Algorithm 1 on tuning instances     Section 6.1
 examples    Examples 6.1 and 6.2                                             Table 2, Figure 1
-speech      the four shown recordings                                        Tables 3 and 4, Figures 2 and 3
-recordings  all 36 recordings in both tests                                  Section 6.3
+speech      the four speech recordings                                       Tables 3 and 4, Figures 2 and 3
 ablation    Algorithm 1 with the stepsize rule of TLC                        Section 6.1
 all         everything above
 """
@@ -31,7 +30,7 @@ os.environ["PYTHONPATH"] = os.pathsep.join(filter(None, [str(ROOT), os.environ.g
 from bilevel_vi.core import History, run  # noqa: E402
 from bilevel_vi.examples import EXAMPLES  # noqa: E402
 from bilevel_vi.methods import METHODS, Algorithm1, algorithm1  # noqa: E402
-from bilevel_vi.speech import Recording, load_recordings, make_problem, shown_recordings, snr  # noqa: E402
+from bilevel_vi.speech import Recording, load_recordings, make_problem, paper_recordings, snr  # noqa: E402
 
 RESULTS = ROOT / "results"
 SIZES, SEEDS, TUNING_SEEDS = (200, 1000), range(10), range(100, 105)
@@ -87,7 +86,7 @@ def run_speech(test: str, recording: Recording, name: str, method, parameters) -
 
 def speech(workers: int) -> None:
     methods = {**METHODS, WITHOUT_STEP_3: (algorithm1, Algorithm1(gamma=0.0))}
-    jobs = [(test, recording, name, *methods[name]) for test, recording in shown_recordings() for name in methods]
+    jobs = [(test, recording, name, *methods[name]) for test, recording in paper_recordings() for name in methods]
     output = Parallel(n_jobs=workers)(delayed(run_speech)(*job) for job in jobs)
     pd.DataFrame([row for row, _, _ in output]).to_csv(RESULTS / "speech.csv", index=False)
     key = lambda row: f"{row['test']}|{row['sex']}"  # noqa: E731
@@ -99,17 +98,6 @@ def speech(workers: int) -> None:
         for name, signal in signals.items()})
 
 
-def run_recordings(methods: dict, file: str, workers: int) -> None:
-    jobs = [(test, recording, name, *methods[name])
-            for test in TESTS for recording in load_recordings("test") for name in methods]
-    rows = Parallel(n_jobs=workers)(delayed(lambda *job: run_speech(*job)[0])(*job) for job in jobs)
-    pd.DataFrame(rows).to_csv(RESULTS / file, index=False)
-
-
-def recordings(workers: int) -> None:
-    run_recordings(METHODS, "recordings.csv", workers)
-
-
 # ------------------------------------------------------------------------------- Section 6.1: rule and parameters
 def ablation(workers: int) -> None:
     methods = {"Algorithm 1": METHODS["Algorithm 1"], "rule of TLC": (algorithm1, Algorithm1(rule="TLC"))}
@@ -117,7 +105,9 @@ def ablation(workers: int) -> None:
             for example in EXAMPLES for m in SIZES for seed in SEEDS for name in methods]
     rows = Parallel(n_jobs=workers)(delayed(lambda *job: run_example(*job)[0])(*job) for job in jobs)
     pd.DataFrame(rows).to_csv(RESULTS / "ablation_examples.csv", index=False)
-    run_recordings(methods, "ablation_recordings.csv", workers)
+    jobs = [(test, recording, name, *methods[name]) for test, recording in paper_recordings() for name in methods]
+    rows = Parallel(n_jobs=workers)(delayed(lambda *job: run_speech(*job)[0])(*job) for job in jobs)
+    pd.DataFrame(rows).to_csv(RESULTS / "ablation_speech.csv", index=False)
 
 
 def combinations() -> list[Algorithm1]:
@@ -162,8 +152,7 @@ def selection(workers: int) -> None:
     table.join(median).join(score).sort_values("score").to_csv(RESULTS / "selection.csv", index=False)
 
 
-PARTS = {"selection": selection, "examples": examples, "speech": speech, "recordings": recordings,
-         "ablation": ablation}
+PARTS = {"selection": selection, "examples": examples, "speech": speech, "ablation": ablation}
 
 
 def main() -> None:

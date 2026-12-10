@@ -1,6 +1,6 @@
 {
   "title": "bilevel-vi-extragradient: code and data for 'An Inertial Barzilai-Borwein Subgradient Extragradient Method for Bilevel Variational Inequalities in Hilbert Spaces'",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "upload_type": "software",
   "license": "MIT",
   "description": "Code and stored results that reproduce the numerical experiments of the paper 'An Inertial Barzilai-Borwein Subgradient Extragradient Method for Bilevel Variational Inequalities in Hilbert Spaces'. The scripts produce the tables and figures of its section on numerical experiments. The speech recordings are derived from the LibriSpeech corpus (https://www.openslr.org/12) and are under the CC BY 4.0 license; the code is under the MIT license.",

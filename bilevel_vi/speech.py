@@ -46,24 +46,18 @@ class SpeechProblem:
     upper: np.ndarray
 
 
-def load_recordings(part: str) -> list[Recording]:
-    """The 36 recordings of the paper (part "test") or the four on which the settings were chosen (part "tuning")."""
+def load_recordings(use: str) -> list[Recording]:
+    """The two recordings of the test "declipping" or "packet loss", or the four on which the settings were chosen
+    ("tuning")."""
     table = pd.read_csv(DATA / "recordings.csv", dtype=str)
     samples = np.load(DATA / "recordings.npz")
     return [Recording(row.speaker, row.sex, row.utterance, samples[row.utterance])
-            for row in table[table.part == part].itertuples()]
+            for row in table[table.use == use].itertuples()]
 
 
-def shown_recordings() -> list[tuple[str, Recording]]:
-    """The four recordings of Table 3. The reader identifiers are sorted as strings. The first male and female speakers
-    are used for declipping and the second ones for packet loss, with the first utterance of each."""
-    recordings = load_recordings("test")
-    shown = []
-    for k, test in enumerate(("declipping", "packet loss")):
-        for sex in ("male", "female"):
-            speaker = sorted({r.speaker for r in recordings if r.sex == sex})[k]
-            shown.append((test, min((r for r in recordings if r.speaker == speaker), key=lambda r: r.utterance)))
-    return shown
+def paper_recordings() -> list[tuple[str, Recording]]:
+    """The four recordings of Table 3, each with its test."""
+    return [(test, recording) for test in ("declipping", "packet loss") for recording in load_recordings(test)]
 
 
 def channel(m: int) -> sp.csr_matrix:

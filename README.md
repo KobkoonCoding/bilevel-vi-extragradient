@@ -38,21 +38,20 @@ python scripts/run_experiments.py all --workers 8
 python scripts/make_tables_figures.py
 ```
 
-This takes about 10 minutes on a laptop with 16 cores. A single part can be run with one of the following names instead of `all`.
+This takes about 20 minutes on a laptop with 16 cores. A single part can be run with one of the following names instead of `all`.
 
 | Part | Content | In the paper |
 |---|---|---|
 | `selection` | choice of the parameters of Algorithm 1 on tuning instances | Section 6.1 |
 | `examples` | Examples 6.1 and 6.2 | Table 2, Figure 1 |
-| `speech` | the four shown recordings | Tables 3 and 4, Figures 2 and 3 |
-| `recordings` | all 36 recordings in both tests | Section 6.3 |
+| `speech` | the four speech recordings | Tables 3 and 4, Figures 2 and 3 |
 | `ablation` | Algorithm 1 with the stepsize rule of TLC | Section 6.1 |
 
 `python scripts/make_audio.py` writes the audio files of the listening page.
 
 ## Data
 
-`data/recordings.npz` holds 2 s of each of 40 utterances of the test-clean subset of [LibriSpeech](https://www.openslr.org/12), resampled to 8 kHz and scaled to the peak value 0.95. `data/recordings.csv` lists them: 36 are used in the tests, and four were used to choose the settings. `scripts/prepare_recordings.py` builds the file from the original corpus.
+`data/recordings.npz` holds eight utterances of the test-clean subset of [LibriSpeech](https://www.openslr.org/12), resampled to 8 kHz and scaled to the peak value 0.95. `data/recordings.csv` lists them: four are used in the tests, and four were used to choose the settings. `scripts/prepare_recordings.py` builds the file from the original corpus.
 
 V. Panayotov, G. Chen, D. Povey and S. Khudanpur, "Librispeech: an ASR corpus based on public domain audio books," Proc. IEEE ICASSP 2015, pp. 5206–5210, [doi:10.1109/ICASSP.2015.7178964](https://doi.org/10.1109/ICASSP.2015.7178964).
 

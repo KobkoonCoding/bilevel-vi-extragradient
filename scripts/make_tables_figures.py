@@ -138,18 +138,32 @@ def error_curves(file: str, curves: list[dict[str, np.ndarray]], ylabel: str, he
     plt.close(fig)
 
 
-def window(clean: np.ndarray, corrupted: np.ndarray, width: int) -> slice:
-    """The window in which the corrupted samples of the clean signal have the largest energy."""
-    energy = np.convolve(np.where(corrupted, clean**2, 0.0), np.ones(width), mode="valid")
-    start = int(np.argmax(energy))
+def window(clean: np.ndarray, observed: np.ndarray, output: np.ndarray, bad: np.ndarray, width: int) -> slice:
+    """Among the windows with 20% to 40% corrupted samples, centred in the middle third, and at least the mean energy of
+    the recording, the one in which the SNRs of b and of the output are closest to those of the whole recording."""
+    def total(values: np.ndarray) -> np.ndarray:
+        return np.convolve(values, np.ones(width), mode="valid")
+
+    energy, share = total(clean**2), total(bad.astype(float)) / width
+    distance = np.zeros(energy.size)
+    for x in (observed, output):
+        error = (x - clean) ** 2
+        distance += np.abs(np.log(np.maximum(total(error), 1e-12) / np.maximum(energy, 1e-12))
+                           - np.log(error.sum() / (clean @ clean)))
+    starts = np.arange(energy.size)
+    places = np.arange(clean.size) * bad
+    centre = total(places.astype(float)) / np.maximum(total(bad.astype(float)), 1) - starts
+    inside = ~bad[starts] & ~bad[starts + width - 1] & (centre > width / 3) & (centre < 2 * width / 3)
+    allowed = inside & (share > 0.2 - 1e-9) & (share < 0.4 + 1e-9) & (energy >= width * np.mean(clean**2))
+    start = int(np.argmin(np.where(allowed, distance, np.inf)))
     return slice(start, start + width)
 
 
 def waveforms(signals) -> None:
     fig, axes = plt.subplots(2, 1, figsize=(WIDTH, 3.8))
-    for ax, test, tag, width in zip(axes, ("declipping", "packet loss"), "ab", (140, 320)):
+    for ax, test, tag, width in zip(axes, ("declipping", "packet loss"), "ab", (140, 400)):
         signal = {name: signals[f"{test}|male|{name}"] for name in ("clean", "observed", "prior", "output", "corrupted")}
-        part = window(signal["clean"], signal["corrupted"], width)
+        part = window(signal["clean"], signal["observed"], signal["output"], signal["corrupted"], width)
         t = 1000 * np.arange(width) / 8000
         for k in np.flatnonzero(signal["corrupted"][part]):
             ax.axvspan(t[k] - 500 / 8000, t[k] + 500 / 8000, color="0.9", lw=0)
@@ -158,6 +172,7 @@ def waveforms(signals) -> None:
         ax.plot(t, signal["output"][part], color="#0A2A5E", lw=1.9, label="Algorithm 1")
         ax.plot(t, signal["prior"][part], color="#E08A00", lw=1.1, ls=":", label=r"prior estimate $\bar x$")
         ax.set_xlim(t[0], t[-1])
+        ax.margins(y=0.2)
         ax.set_ylabel("amplitude")
         ax.text(0.008, 0.95, f"({tag})", transform=ax.transAxes, va="top", ha="left")
     axes[1].set_xlabel("time (ms)")
@@ -183,31 +198,26 @@ def lead(curves: dict[str, np.ndarray]) -> int:
 def numbers(examples: dict, speech: dict, runs: dict[str, pd.DataFrame], example_curves: list, speech_curves: list) -> str:
     selected = runs["selection"].iloc[0]
     at_level = {key: value for key, value in examples.items() if key[2] == 0.1}
-    recordings = runs["recordings"].fillna(np.inf)
-    cost = recordings.pivot_table(index=["test", "utterance"], columns="method", values="evaluations_0.01")
-    changes = []
+    changes, last = [], []
     for file, keys, levels in (("ablation_examples", ["example", "m"], (0.1, 0.01)),
-                               ("ablation_recordings", ["test"], (0.01, 0.001))):
-        for _, cell in runs[file].groupby(keys):
+                               ("ablation_speech", ["test", "sex"], (0.01, 0.001))):
+        for key, cell in runs[file].groupby(keys):
             for level in levels:
                 a, b = (median(cell[cell.method == name][f"evaluations_{level:g}"])
                         for name in ("Algorithm 1", "rule of TLC"))
-                changes.append(abs(b / a - 1))
-    bb = max(frame[frame.method == "Algorithm 1"].bb_share.max()
-             for frame in (runs["examples"], runs["speech"], runs["recordings"]))
+                (last if key == ("packet loss", "female") else changes).append(b / a - 1)
+    bb = max(frame[frame.method == "Algorithm 1"].bb_share.max() for frame in (runs["examples"], runs["speech"]))
     speech_runs = runs["speech"]
     ours = speech_runs[speech_runs.method == "Algorithm 1"]
     without = speech_runs[speech_runs.method == "Algorithm 1 without Step 3"]
     gain = ours.snr_solution - ours.snr_observed
-    first = {test: int((cost.loc[test]["Algorithm 1"] < cost.loc[test][OTHERS].min(axis=1)).sum())
-             for test in ("declipping", "packet loss")}
-    medians = cost.groupby("test").median()
     lines = [
         "Section 6.1",
         f"  chosen parameters: mu = {selected.mu:g}, d = {selected.d:g}, phi = {selected.phi:g}, theta = {selected.theta:g}, "
         f"eps_n = {selected.eps:g}/(n+1)^2, xi_n = 1/(n+1)^{selected.xi:g}  ({len(runs['selection'])} combinations)",
         f"  B_n is the smallest term in at most {100 * bb:.2f}% of the iterations of a run",
-        f"  with the rule of TLC the medians change by at most {100 * max(changes):.1f}%",
+        f"  with the rule of TLC the numbers of evaluations change by at most {100 * max(abs(c) for c in changes):.1f}%, "
+        "and on the last recording by " + " and ".join(f"{100 * c:.1f}%" for c in last),
         "Section 6.2",
         "  TLC / Algorithm 1: " + ", ".join(f"Example {k[0]}, m = {k[1]}, {k[2]:g}: {r:.2f}"
                                              for k, r in zip(examples, ratios(examples, "TLC"))),
@@ -216,9 +226,6 @@ def numbers(examples: dict, speech: dict, runs: dict[str, pd.DataFrame], example
         "Section 6.3",
         f"  TLC / Algorithm 1: {min(ratios(speech, 'TLC')):.1f} to {max(ratios(speech, 'TLC')):.1f}",
         f"  best of TLQ, TC, QPTY / Algorithm 1: at least {np.floor(10 * min(ratios(speech))) / 10:.1f}",
-        f"  recordings (of 36) on which Algorithm 1 needs the fewest evaluations: {first}",
-        "  median evaluations over 36 recordings: " + "; ".join(
-            f"{test}: Algorithm 1 {medians.loc[test, 'Algorithm 1']:g}, TLC {medians.loc[test, 'TLC']:g}" for test in first),
         f"  the curve of Algorithm 1 in Figure 2(a)-(c) is the lowest from {max(lead(c) for c in speech_curves[:3])} "
         "evaluations on",
         f"  SNR of p minus SNR of b: {gain.min():.1f} to {gain.max():.1f} dB",
@@ -233,7 +240,7 @@ def main() -> None:
     plt.rcParams.update({"font.family": "serif", "mathtext.fontset": "cm", "font.size": 8.5, "axes.labelsize": 8.5,
                          "legend.fontsize": 8.5, "xtick.labelsize": 7.5, "ytick.labelsize": 7.5})
     runs = {file: pd.read_csv(RESULTS / f"{file}.csv", dtype={"speaker": str, "example": str}) for file in
-            ("selection", "examples", "speech", "recordings", "ablation_examples", "ablation_recordings")}
+            ("selection", "examples", "speech", "ablation_examples", "ablation_speech")}
     examples, speech = example_medians(runs["examples"]), speech_counts(runs["speech"])
     tables(examples, speech, runs["speech"])
     stored = np.load(RESULTS / "examples_curves.npz")
