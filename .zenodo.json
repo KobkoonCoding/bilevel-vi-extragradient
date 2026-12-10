@@ -6,9 +6,18 @@
   "description": "Code and stored results that reproduce the numerical experiments of the paper 'An Inertial Barzilai-Borwein Subgradient Extragradient Method for Bilevel Variational Inequalities in Hilbert Spaces'. The scripts produce the tables and figures of its section on numerical experiments. The speech recordings are derived from the LibriSpeech corpus (https://www.openslr.org/12) and are under the CC BY 4.0 license; the code is under the MIT license.",
   "creators": [
     {
+      "name": "Darvish, Vahid",
+      "affiliation": "Department of Mathematics and Statistics, Nanjing University of Information Science and Technology"
+    },
+    {
       "name": "Janngam, Kobkoon",
       "affiliation": "Department of Mathematics, Faculty of Science, and Office of Research Administration, Chiang Mai University",
       "orcid": "0009-0003-9196-5018"
+    },
+    {
+      "name": "Suantai, Suthep",
+      "affiliation": "Research Center in Optimization and Computational Intelligence for Big Data Prediction, Department of Mathematics, Faculty of Science, Chiang Mai University",
+      "orcid": "0000-0002-4478-1422"
     }
   ],
   "keywords": [

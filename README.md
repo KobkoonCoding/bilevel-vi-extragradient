@@ -2,7 +2,7 @@
 
 Code and stored results for the numerical experiments of the paper
 
-> *An Inertial Barzilai–Borwein Subgradient Extragradient Method for Bilevel Variational Inequalities in Hilbert Spaces*.
+> Vahid Darvish, Kobkoon Janngam and Suthep Suantai, *An Inertial Barzilai–Borwein Subgradient Extragradient Method for Bilevel Variational Inequalities in Hilbert Spaces*.
 
 **Listening examples:** <https://kobkooncoding.github.io/bilevel-vi-extragradient/>
 
@@ -62,7 +62,7 @@ The results were computed with Python 3.13 and the package versions in `requirem
 
 ## Citation
 
-Please cite the paper and the archived code: K. Janngam, *bilevel-vi-extragradient*, Zenodo, 2026, [doi:10.5281/zenodo.25056489](https://doi.org/10.5281/zenodo.25056489).
+Please cite the paper and the archived code: V. Darvish, K. Janngam and S. Suantai, *bilevel-vi-extragradient*, Zenodo, 2026, [doi:10.5281/zenodo.25056489](https://doi.org/10.5281/zenodo.25056489).
 
 ## License
 

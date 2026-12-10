@@ -8,10 +8,17 @@ date-released: 2026-12-10
 type: software
 license: MIT
 authors:
+  - family-names: Darvish
+    given-names: Vahid
+    affiliation: "Department of Mathematics and Statistics, Nanjing University of Information Science and Technology"
   - family-names: Janngam
     given-names: Kobkoon
     affiliation: "Department of Mathematics, Faculty of Science, and Office of Research Administration, Chiang Mai University"
     orcid: "https://orcid.org/0009-0003-9196-5018"
+  - family-names: Suantai
+    given-names: Suthep
+    affiliation: "Research Center in Optimization and Computational Intelligence for Big Data Prediction, Department of Mathematics, Faculty of Science, Chiang Mai University"
+    orcid: "https://orcid.org/0000-0002-4478-1422"
 keywords:
   - bilevel variational inequality
   - subgradient extragradient method
