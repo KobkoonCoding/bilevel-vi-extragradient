@@ -60,6 +60,10 @@ V. Panayotov, G. Chen, D. Povey and S. Khudanpur, "Librispeech: an ASR corpus ba
 
 The results were computed with Python 3.13 and the package versions in `requirements.txt`, and each run used one thread. On another machine, the numbers of evaluations may differ slightly because of rounding.
 
+## Citation
+
+Please cite the paper and the archived code: K. Janngam, *bilevel-vi-extragradient*, Zenodo, 2026, [doi:10.5281/zenodo.25056489](https://doi.org/10.5281/zenodo.25056489).
+
 ## License
 
 The code is under the MIT license (`LICENSE`). The recordings in `data/` and the audio files in `docs/audio/` are derived from LibriSpeech and are under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license. The changes made to them are described on the listening page.
