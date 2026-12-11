@@ -3,6 +3,8 @@ utterance,speaker,sex,use
 121-121726-0000,121,female,declipping
 1188-133604-0000,1188,male,packet loss
 1221-135766-0000,1221,female,packet loss
+7021-85628-0009,7021,male,random loss
+4507-16021-0025,4507,female,random loss
 1320-122612-0000,1320,male,tuning
 2300-131720-0000,2300,male,tuning
 2094-142345-0000,2094,female,tuning

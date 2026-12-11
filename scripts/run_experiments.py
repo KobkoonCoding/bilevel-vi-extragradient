@@ -5,7 +5,7 @@ Usage: python scripts/run_experiments.py PART [--workers N]
 PART        content                                                          paper
 selection   28 parameter combinations of Algorithm 1 on tuning instances     Section 6.1
 examples    Examples 6.1 and 6.2                                             Table 2, Figure 1
-speech      the four speech recordings                                       Tables 3 and 4, Figures 2 and 3
+speech      the ten speech problems                                          Tables 3 and 4, Figures 2 and 3
 ablation    Algorithm 1 with the stepsize rule of TLC                        Section 6.1
 all         everything above
 """
@@ -16,7 +16,6 @@ for variable in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
 
 import argparse
 import sys
-from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -30,11 +29,11 @@ os.environ["PYTHONPATH"] = os.pathsep.join(filter(None, [str(ROOT), os.environ.g
 from bilevel_vi.core import History, run  # noqa: E402
 from bilevel_vi.examples import EXAMPLES  # noqa: E402
 from bilevel_vi.methods import METHODS, Algorithm1, algorithm1  # noqa: E402
-from bilevel_vi.speech import Recording, load_recordings, make_problem, paper_recordings, snr  # noqa: E402
+from bilevel_vi.speech import Recording, load_recordings, make_problem, paper_problems, snr  # noqa: E402
 
 RESULTS = ROOT / "results"
 SIZES, SEEDS, TUNING_SEEDS = (200, 1000), range(10), range(100, 105)
-TESTS = ("declipping", "packet loss")
+TUNING_TESTS = ("declipping", "packet loss")
 EXAMPLE_BUDGET, SPEECH_BUDGET = 100_000, 20_000
 EXAMPLE_LEVELS, SPEECH_LEVELS = (1e-1, 1e-2), (1e-2, 1e-3)
 EXAMPLE_GRID, SPEECH_GRID = np.arange(0, EXAMPLE_BUDGET + 1, 2), np.arange(0, SPEECH_BUDGET + 1, 2)
@@ -86,7 +85,7 @@ def run_speech(test: str, recording: Recording, name: str, method, parameters) -
 
 def speech(workers: int) -> None:
     methods = {**METHODS, WITHOUT_STEP_3: (algorithm1, Algorithm1(gamma=0.0))}
-    jobs = [(test, recording, name, *methods[name]) for test, recording in paper_recordings() for name in methods]
+    jobs = [(test, recording, name, *methods[name]) for test, recording in paper_problems() for name in methods]
     output = Parallel(n_jobs=workers)(delayed(run_speech)(*job) for job in jobs)
     pd.DataFrame([row for row, _, _ in output]).to_csv(RESULTS / "speech.csv", index=False)
     key = lambda row: f"{row['test']}|{row['sex']}"  # noqa: E731
@@ -105,7 +104,7 @@ def ablation(workers: int) -> None:
             for example in EXAMPLES for m in SIZES for seed in SEEDS for name in methods]
     rows = Parallel(n_jobs=workers)(delayed(lambda *job: run_example(*job)[0])(*job) for job in jobs)
     pd.DataFrame(rows).to_csv(RESULTS / "ablation_examples.csv", index=False)
-    jobs = [(test, recording, name, *methods[name]) for test, recording in paper_recordings() for name in methods]
+    jobs = [(test, recording, name, *methods[name]) for test, recording in paper_problems() for name in methods]
     rows = Parallel(n_jobs=workers)(delayed(lambda *job: run_speech(*job)[0])(*job) for job in jobs)
     pd.DataFrame(rows).to_csv(RESULTS / "ablation_speech.csv", index=False)
 
@@ -138,10 +137,10 @@ def tuning_run(instance: tuple, parameters: Algorithm1) -> float:
 
 def selection(workers: int) -> None:
     """Choose the combination with the smallest geometric mean of (median cost) / (best median cost) over six groups
-    of tuning instances: both examples with m = 200 and 1000, and both speech tests."""
+    of tuning instances: both examples with m = 200 and 1000, declipping and packet loss."""
     instances = [(f"Example {example}, m = {m}", (example, m, seed))
                  for example in EXAMPLES for m in SIZES for seed in TUNING_SEEDS]
-    instances += [(test, (test, recording)) for test in TESTS for recording in load_recordings("tuning")]
+    instances += [(test, (test, recording)) for test in TUNING_TESTS for recording in load_recordings("tuning")]
     jobs = [(group, instance, k) for group, instance in instances for k in range(len(combinations()))]
     values = Parallel(n_jobs=workers)(delayed(tuning_run)(instance, combinations()[k]) for _, instance, k in jobs)
     frame = pd.DataFrame({"group": [job[0] for job in jobs], "k": [job[2] for job in jobs], "evaluations": values})

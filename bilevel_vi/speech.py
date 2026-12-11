@@ -19,7 +19,9 @@ from bilevel_vi.core import Problem
 DATA = Path(__file__).resolve().parents[1] / "data"
 SAMPLING_RATE = 8000
 CLIPPED_SHARE = 0.10
-LOST_SHARE = 0.20
+PACKET_LOSS = 0.20
+RANDOM_LOSS = {"random loss 20%": 0.20, "random loss 30%": 0.30, "random loss 40%": 0.40}
+TESTS = ("declipping", "packet loss", *RANDOM_LOSS)
 GAP = 80            # 10 ms
 AR_ORDER = 32
 AR_CONTEXT = 400    # samples on each side of a gap
@@ -47,17 +49,22 @@ class SpeechProblem:
 
 
 def load_recordings(use: str) -> list[Recording]:
-    """The two recordings of the test "declipping" or "packet loss", or the four on which the settings were chosen
-    ("tuning")."""
+    """The two recordings used for "declipping", "packet loss" or "random loss", or the four on which the settings were
+    chosen ("tuning")."""
     table = pd.read_csv(DATA / "recordings.csv", dtype=str)
     samples = np.load(DATA / "recordings.npz")
     return [Recording(row.speaker, row.sex, row.utterance, samples[row.utterance])
             for row in table[table.use == use].itertuples()]
 
 
-def paper_recordings() -> list[tuple[str, Recording]]:
-    """The four recordings of Table 3, each with its test."""
-    return [(test, recording) for test in ("declipping", "packet loss") for recording in load_recordings(test)]
+def recordings_of(test: str) -> list[Recording]:
+    """The male and the female recording of a test in TESTS."""
+    return load_recordings("random loss" if test in RANDOM_LOSS else test)
+
+
+def paper_problems() -> list[tuple[str, Recording]]:
+    """The ten problems of Table 3: each test with its two recordings."""
+    return [(test, recording) for test in TESTS for recording in recordings_of(test)]
 
 
 def channel(m: int) -> sp.csr_matrix:
@@ -72,16 +79,23 @@ def _clip_level(z: np.ndarray) -> float:
     return float(0.5 * (sizes[count - 1] + sizes[count]))
 
 
-def _received_samples(m: int) -> np.ndarray:
+def _received_packets(m: int) -> np.ndarray:
     """False on gaps of 80 samples at random positions that cover 20% of the signal and do not touch each other."""
     rng = np.random.default_rng(0)
-    count = int(round(LOST_SHARE * m / GAP))
+    count = int(round(PACKET_LOSS * m / GAP))
     kept = m - count * GAP
     cuts = np.sort(rng.choice(kept - count, size=count, replace=False)) + np.arange(count)
     received = np.ones(m, dtype=bool)
     for k, cut in enumerate(cuts):
         start = int(cut) + k * GAP
         received[start: start + GAP] = False
+    return received
+
+
+def _received_samples(m: int, lost_share: float) -> np.ndarray:
+    """False on samples chosen uniformly at random."""
+    received = np.ones(m, dtype=bool)
+    received[np.random.default_rng(0).choice(m, size=int(round(lost_share * m)), replace=False)] = False
     return received
 
 
@@ -147,7 +161,7 @@ def _solution(A: sp.csr_matrix, lower: np.ndarray, upper: np.ndarray, prior: np.
 
 
 def make_problem(recording: Recording, test: str) -> SpeechProblem:
-    """The bilevel problem of a recording for the test "declipping" or "packet loss"."""
+    """The bilevel problem of a recording for a test in TESTS."""
     clean = recording.samples
     m = clean.size
     A = channel(m)
@@ -160,13 +174,13 @@ def make_problem(recording: Recording, test: str) -> SpeechProblem:
         lower = np.where(high, c, np.where(low, -np.inf, b))
         upper = np.where(low, -c, np.where(high, np.inf, b))
         prior = spline_interpolation(b, corrupted)
-    elif test == "packet loss":
-        received = _received_samples(m)
+    elif test in TESTS:
+        received = _received_packets(m) if test == "packet loss" else _received_samples(m, RANDOM_LOSS[test])
         corrupted = ~received
         b = np.where(received, z, 0.0)
         lower = np.where(received, z, -np.inf)
         upper = np.where(received, z, np.inf)
-        prior = ar_interpolation(b, corrupted)
+        prior = ar_interpolation(b, corrupted) if test == "packet loss" else spline_interpolation(b, corrupted)
     else:
         raise ValueError(f"unknown test {test!r}")
 

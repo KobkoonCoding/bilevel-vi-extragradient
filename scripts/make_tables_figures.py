@@ -17,12 +17,16 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from bilevel_vi.methods import METHODS  # noqa: E402
+from bilevel_vi.speech import TESTS  # noqa: E402
 
 RESULTS, OUTPUTS = ROOT / "results", ROOT / "outputs"
 NAMES = list(METHODS)
 OTHERS = NAMES[1:]
 CELLS = [("6.1", 200), ("6.1", 1000), ("6.2", 200), ("6.2", 1000)]
-SHOWN = [("declipping", "male"), ("declipping", "female"), ("packet loss", "male"), ("packet loss", "female")]
+SHOWN = [(test, sex) for test in TESTS for sex in ("male", "female")]
+FIGURE_TESTS = ("declipping", "packet loss", "random loss 30%")
+PANELS = [(test, sex) for sex in ("male", "female") for test in FIGURE_TESTS]  # of Figure 2
+JUMPS = ("packet loss", "female")  # Figure 2(e), where B_n shortens the stepsize
 STYLE = {"Algorithm 1": ("#0A2A5E", "-", None, 1.8), "TLQ": ("#9C2A1E", "--", "s", 1.1),
          "TLC": ("#2E8B57", "-.", "^", 1.1), "TC": ("#C77C0E", (0, (5, 1)), "D", 1.1),
          "QPTY": ("#7B4EA3", ":", "o", 1.3)}
@@ -97,26 +101,27 @@ def tables(examples: dict, speech: dict, runs: pd.DataFrame) -> None:
         r" & \multicolumn{4}{c}{Example 6.1} & \multicolumn{4}{c}{Example 6.2}" + END,
         " & " + " & ".join(rf"\multicolumn{{2}}{{c}}{{$m={m}$}}" for _, m in CELLS) + END, f"Method & {levels}" + END])
     ours = runs[runs.method == "Algorithm 1"].set_index(["test", "sex"])
-    levels = " & ".join([r"$10^{-2}$ & $10^{-3}$"] * 4)
-    counts_table("table3.tex", speech, [
-        r" & \multicolumn{4}{c}{Declipping} & \multicolumn{4}{c}{Packet loss}" + END,
-        " & " + " & ".join(rf"\multicolumn{{2}}{{c}}{{{sex} {ours.loc[(test, sex)].speaker}}}" for test, sex in SHOWN)
-        + END, f"Method & {levels}" + END])
+    label = {key: f"{key[0].capitalize()} & {key[1]} {ours.loc[key].speaker}".replace("%", r"\%") for key in SHOWN}
+    rows = [" & ".join([label[key], *(column(speech[(*key, level)])[name] for level in (0.01, 0.001) for name in NAMES)]) + END
+            for key in SHOWN]
+    write_table("table3.tex", [
+        r" & & \multicolumn{5}{c}{Relative error $10^{-2}$} & \multicolumn{5}{c}{Relative error $10^{-3}$}" + END,
+        " & ".join(["Test & Speaker", *NAMES, *NAMES]) + END], rows, "llrrrrrrrrrr")
     without = runs[runs.method == "Algorithm 1 without Step 3"].set_index(["test", "sex"])
     rows = []
     for key in SHOWN:
         values = [ours.loc[key].snr_observed, ours.loc[key].snr_prior, without.loc[key].snr_output,
                   ours.loc[key].snr_solution]
         entries = [rf"$\mathbf{{{v:.2f}}}$" if v == max(values) else f"${v:.2f}$" for v in values]
-        rows.append(" & ".join([f"{key[0].capitalize()}, {key[1]} {ours.loc[key].speaker}", *entries]) + END)
-    write_table("table4.tex", [r"Test and speaker & Observed $b$ & Prior estimate $\bar x$ & Without Step 3 & "
-                               r"Bilevel solution $p$" + END], rows, "lcccc")
+        rows.append(" & ".join([label[key], *entries]) + END)
+    write_table("table4.tex", [r"Test & Speaker & Observed $b$ & Prior estimate $\bar x$ & Without Step 3 & "
+                               r"Bilevel solution $p$" + END], rows, "llcccc")
 
 
 # ----------------------------------------------------------------------------------------------------- figures
 def error_curves(file: str, curves: list[dict[str, np.ndarray]], ylabel: str, height: float, top: float) -> None:
-    fig, axes = plt.subplots(2, 2, figsize=(WIDTH, height), sharex=True)
-    for ax, panel, tag in zip(axes.flat, curves, "abcd"):
+    fig, axes = plt.subplots(2, len(curves) // 2, figsize=(WIDTH, height), sharex=True)
+    for ax, panel, tag in zip(axes.flat, curves, "abcdef"):
         for name in NAMES:
             color, line, marker, width = STYLE[name]
             errors = panel[name]
@@ -160,8 +165,8 @@ def window(clean: np.ndarray, observed: np.ndarray, output: np.ndarray, bad: np.
 
 
 def waveforms(signals) -> None:
-    fig, axes = plt.subplots(2, 1, figsize=(WIDTH, 3.8))
-    for ax, test, tag, width in zip(axes, ("declipping", "packet loss"), "ab", (140, 400)):
+    fig, axes = plt.subplots(3, 1, figsize=(WIDTH, 3.35))
+    for ax, test, tag, width in zip(axes, FIGURE_TESTS, "abc", (140, 400, 140)):
         signal = {name: signals[f"{test}|male|{name}"] for name in ("clean", "observed", "prior", "output", "corrupted")}
         part = window(signal["clean"], signal["observed"], signal["output"], signal["corrupted"], width)
         t = 1000 * np.arange(width) / 8000
@@ -175,9 +180,9 @@ def waveforms(signals) -> None:
         ax.margins(y=0.2)
         ax.set_ylabel("amplitude")
         ax.text(0.008, 0.95, f"({tag})", transform=ax.transAxes, va="top", ha="left")
-    axes[1].set_xlabel("time (ms)")
+    axes[-1].set_xlabel("time (ms)")
     fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=4, frameon=False, bbox_to_anchor=(0.5, 1.0))
-    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    fig.tight_layout(rect=(0, 0, 1, 0.945), h_pad=0.5)
     fig.savefig(OUTPUTS / "fig3.pdf")
     plt.close(fig)
 
@@ -195,29 +200,30 @@ def lead(curves: dict[str, np.ndarray]) -> int:
     return 2 * int(above.max()) + 2
 
 
-def numbers(examples: dict, speech: dict, runs: dict[str, pd.DataFrame], example_curves: list, speech_curves: list) -> str:
+def numbers(examples: dict, speech: dict, runs: dict[str, pd.DataFrame], example_curves: list, speech_curves: dict) -> str:
     selected = runs["selection"].iloc[0]
     at_level = {key: value for key, value in examples.items() if key[2] == 0.1}
-    changes, last = [], []
+    changes, exception = [], []
     for file, keys, levels in (("ablation_examples", ["example", "m"], (0.1, 0.01)),
                                ("ablation_speech", ["test", "sex"], (0.01, 0.001))):
         for key, cell in runs[file].groupby(keys):
             for level in levels:
                 a, b = (median(cell[cell.method == name][f"evaluations_{level:g}"])
                         for name in ("Algorithm 1", "rule of TLC"))
-                (last if key == ("packet loss", "female") else changes).append(b / a - 1)
+                (exception if key == JUMPS else changes).append(b / a - 1)
     bb = max(frame[frame.method == "Algorithm 1"].bb_share.max() for frame in (runs["examples"], runs["speech"]))
     speech_runs = runs["speech"]
     ours = speech_runs[speech_runs.method == "Algorithm 1"]
     without = speech_runs[speech_runs.method == "Algorithm 1 without Step 3"]
-    gain = ours.snr_solution - ours.snr_observed
+    random_loss = ours.test.str.startswith("random loss")
+    gain, over_prior = ours.snr_solution - ours.snr_observed, (ours.snr_solution - ours.snr_prior)[random_loss]
     lines = [
         "Section 6.1",
         f"  chosen parameters: mu = {selected.mu:g}, d = {selected.d:g}, phi = {selected.phi:g}, theta = {selected.theta:g}, "
         f"eps_n = {selected.eps:g}/(n+1)^2, xi_n = 1/(n+1)^{selected.xi:g}  ({len(runs['selection'])} combinations)",
         f"  B_n is the smallest term in at most {100 * bb:.2f}% of the iterations of a run",
         f"  with the rule of TLC the numbers of evaluations change by at most {100 * max(abs(c) for c in changes):.1f}%, "
-        "and on the last recording by " + " and ".join(f"{100 * c:.1f}%" for c in last),
+        "and for the female speaker in packet loss by " + " and ".join(f"{100 * c:.1f}%" for c in exception),
         "Section 6.2",
         "  TLC / Algorithm 1: " + ", ".join(f"Example {k[0]}, m = {k[1]}, {k[2]:g}: {r:.2f}"
                                              for k, r in zip(examples, ratios(examples, "TLC"))),
@@ -226,9 +232,11 @@ def numbers(examples: dict, speech: dict, runs: dict[str, pd.DataFrame], example
         "Section 6.3",
         f"  TLC / Algorithm 1: {min(ratios(speech, 'TLC')):.1f} to {max(ratios(speech, 'TLC')):.1f}",
         f"  best of TLQ, TC, QPTY / Algorithm 1: at least {np.floor(10 * min(ratios(speech))) / 10:.1f}",
-        f"  the curve of Algorithm 1 in Figure 2(a)-(c) is the lowest from {max(lead(c) for c in speech_curves[:3])} "
-        "evaluations on",
-        f"  SNR of p minus SNR of b: {gain.min():.1f} to {gain.max():.1f} dB",
+        "  the curve of Algorithm 1, except in Figure 2(e), is the lowest from "
+        f"{max(lead(c) for key, c in speech_curves.items() if key != JUMPS)} evaluations on",
+        f"  SNR of p minus SNR of b: {gain[~random_loss].min():.1f} to {gain[~random_loss].max():.1f} dB for declipping and "
+        f"packet loss, {gain[random_loss].min():.1f} to {gain[random_loss].max():.1f} dB for random loss",
+        f"  SNR of p minus SNR of the prior estimate for random loss: {over_prior.min():.1f} to {over_prior.max():.1f} dB",
         f"  SNR without Step 3: {without.snr_output.min():.1f} to {without.snr_output.max():.1f} dB",
         f"  largest |SNR of the output - SNR of p|: {(ours.snr_output - ours.snr_solution).abs().max():.4f} dB",
     ]
@@ -245,10 +253,10 @@ def main() -> None:
     tables(examples, speech, runs["speech"])
     stored = np.load(RESULTS / "examples_curves.npz")
     example_curves = [{name: stored[f"{example}|{m}|{name}"] for name in NAMES} for example, m in CELLS]
-    error_curves("fig1.pdf", example_curves, r"$\|x_n-p\|$", 3.2, 0.945)
+    error_curves("fig1.pdf", example_curves, r"$\|x_n-p\|$", 2.9, 0.945)
     stored = np.load(RESULTS / "speech_curves.npz")
-    speech_curves = [{name: stored[f"{test}|{sex}|{name}"] for name in NAMES} for test, sex in SHOWN]
-    error_curves("fig2.pdf", speech_curves, r"$\|x_n-p\|/\|p\|$", 4.5, 0.945)
+    speech_curves = {key: {name: stored[f"{key[0]}|{key[1]}|{name}"] for name in NAMES} for key in SHOWN}
+    error_curves("fig2.pdf", [speech_curves[key] for key in PANELS], r"$\|x_n-p\|/\|p\|$", 3.6, 0.945)
     waveforms(np.load(RESULTS / "speech_signals.npz"))
     text = numbers(examples, speech, runs, example_curves, speech_curves)
     (OUTPUTS / "numbers.txt").write_text(text, encoding="utf-8")
